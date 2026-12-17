@@ -1,0 +1,34 @@
+{
+  "project": "retention-cohort-lab",
+  "fixture": "retention.json",
+  "fixture_sha256": "2141d6a3e376dc7a214545fa1fe022bef1790296c81c71bc41df76d22d4da168",
+  "schema_version": 1,
+  "generator_seed": 20260622,
+  "data_cutoff_utc": "2026-06-22T00:00:00Z",
+  "sql_dialect": "SQLite",
+  "refresh_command": "python -m retention_lab.generate && python -m retention_lab.results",
+  "parity_test": "tests/test_playground_fixture.py",
+  "source_sha256": {
+    "retention_lab/generate.py": "e1037628d2b407969365ee9619c7020ae895d05e5b162902a181435b69caeb84",
+    "retention_lab/metrics.py": "3b0e1dcd6a4c82c6853d26b758e11cfc14d3ae4f9f5a68167d8830d7315d2824",
+    "retention_lab/results.py": "16ea2a7f6371766a925fdaec2e1367fc7b3533d7b7409170b05f9122a1f2615f",
+    "retention_lab/pipeline.py": "8d122b0a5f300d1a1c41b3399f821ece8eb59f0888333aeb6675ad23e103f090",
+    "docs/rules.md": "776f6e5189931bd8c3d1cf32bc83ee176dab2d6c83017dc974f16b51c22c1a7f",
+    "data/sample/users.csv": "ed83e5b7c2a63379e3557c66c179f32cf26e50acde9a3b6242650c00749f7ed8",
+    "data/sample/events.csv": "2c1357cba473a229d85c2f13d21e1da258a78cb687847e3404b6ed922e0d9367",
+    "sql/00_schema.sql": "7aec2a01309019951c3ef7624f968e7295a6abd21d1bc633ef7a9ff443a89985",
+    "sql/01_clean_events.sql": "9c542a12981469c58e92981a438fc134b2a0cb342ed5a610f9e2bcab6738977a",
+    "sql/02_cohort_members.sql": "ade31cde9b009085156db9bc65563b24302c4d0bf560ca00704fc25aba2cb89c",
+    "sql/03_user_returns.sql": "ff82e230efb3230a77d014157fed5429d24a10597877edd75be3edec1c417381",
+    "sql/04_cohort_status.sql": "ac97506973f2f7e06ddad7622b92a4385d3e7b8fc5e42988ab97350494d858b4",
+    "sql/05_cohort_channel_retention.sql": "3f371c70d0ce9d1a34e2ccb4a6ad39c93a2aa8271ea66aeaba7dc114bb416c72",
+    "sql/06_weekly_heatmap.sql": "305ee69cef20d2a007d6ab2299cdb924916aec523b51f0908a3d46f79098b124",
+    "sql/07_standardized_comparison.sql": "a38ada51b886058643f470809b47eb02396c232702e494a380cfc325907d7503",
+    "sql/08_version_segments.sql": "e9179f86aa17a32f65625812dda516d55ff1ca9840b92967a3b2e836706be608"
+  },
+  "scenarios": [
+    "channel_mix",
+    "product_decline",
+    "immature_data"
+  ]
+}

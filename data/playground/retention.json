@@ -1,0 +1,967 @@
+{
+  "schema_version": 1,
+  "project": "retention-cohort-lab",
+  "note": "Synthetic, fictional data from a deterministic generator. Counts were computed offline with SQLite; the browser only applies the formulas in docs/rules.md.",
+  "definitions": {
+    "data_cutoff_utc": "2026-06-22T00:00:00Z",
+    "cohort": "calendar month of signup in UTC",
+    "eligibility": "external user with a core_action in [signup, signup + 7 days)",
+    "first_meaningful_action": "first core_action in the activation window",
+    "repeat_event": "any core_action in [first action + 7 days, first action + 35 days)",
+    "mature": "end of signup month + 42 days <= cutoff; otherwise the rate is null (unavailable), never zero",
+    "z95": 1.95996398454,
+    "small_segment_users": 50,
+    "min_change_for_mix_share": 0.005,
+    "channels": [
+      "organic",
+      "paid"
+    ]
+  },
+  "controls": {
+    "baseline": "channel_mix scenario baseline (cohort A) counts",
+    "total_users": 1000,
+    "paid_share_pct": {
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "default": 20
+    },
+    "organic_rate_pct": {
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "default": 50
+    },
+    "paid_rate_pct": {
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "default": 20
+    }
+  },
+  "scenarios": [
+    {
+      "id": "channel_mix",
+      "title": "Channel mix",
+      "question": "Return rate fell from 44% to 26%. Did the product get worse?",
+      "baseline_label": "January 2026 signups (cohort A)",
+      "comparison_label": "February 2026 signups (cohort B)",
+      "explanation": "Each channel returns at the same rate in both cohorts. February simply has four times as many paid signups, and paid users return less often. Holding January's mix fixed, February's rate is 44%: the whole drop is mix.",
+      "inputs": {
+        "baseline": {
+          "cohort": "2026-01",
+          "segments": [
+            {
+              "channel": "organic",
+              "users": 800,
+              "returned": 400
+            },
+            {
+              "channel": "paid",
+              "users": 200,
+              "returned": 40
+            }
+          ]
+        },
+        "comparison": {
+          "cohort": "2026-02",
+          "segments": [
+            {
+              "channel": "organic",
+              "users": 200,
+              "returned": 100
+            },
+            {
+              "channel": "paid",
+              "users": 800,
+              "returned": 160
+            }
+          ],
+          "mature": true,
+          "membership_final": true
+        }
+      },
+      "expected": {
+        "status": "available",
+        "reason": null,
+        "baseline_users": 1000,
+        "comparison_users": 1000,
+        "baseline_mix": {
+          "organic": 0.8,
+          "paid": 0.2
+        },
+        "comparison_mix": {
+          "organic": 0.2,
+          "paid": 0.8
+        },
+        "baseline_rate": 0.44,
+        "comparison_rate": 0.26,
+        "standardized_rate": 0.44,
+        "standardized_ci95": [
+          0.38428735577,
+          0.49571264423
+        ],
+        "absolute_change": -0.18,
+        "absolute_change_ci95": [
+          -0.221056450535,
+          -0.138943549465
+        ],
+        "mix_effect": -0.18,
+        "rate_effect": 0.0,
+        "rate_effect_ci95": [
+          -0.06364302146,
+          0.06364302146
+        ],
+        "mix_share": 1.0,
+        "segments": [
+          {
+            "cohort": "baseline",
+            "channel": "organic",
+            "users": 800,
+            "returned": 400,
+            "rate": 0.5,
+            "ci95": [
+              0.465435291822,
+              0.534564708178
+            ],
+            "small_segment": false
+          },
+          {
+            "cohort": "baseline",
+            "channel": "paid",
+            "users": 200,
+            "returned": 40,
+            "rate": 0.2,
+            "ci95": [
+              0.150452009261,
+              0.260855186565
+            ],
+            "small_segment": false
+          },
+          {
+            "cohort": "comparison",
+            "channel": "organic",
+            "users": 200,
+            "returned": 100,
+            "rate": 0.5,
+            "ci95": [
+              0.431360859604,
+              0.568639140396
+            ],
+            "small_segment": false
+          },
+          {
+            "cohort": "comparison",
+            "channel": "paid",
+            "users": 800,
+            "returned": 160,
+            "rate": 0.2,
+            "ci95": [
+              0.173744755658,
+              0.229122570065
+            ],
+            "small_segment": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "product_decline",
+      "title": "Product decline",
+      "question": "Return rate fell from 44% to 35% with an unchanged channel mix. Is this mix again?",
+      "baseline_label": "March 2026 signups",
+      "comparison_label": "April 2026 signups (app 2.4 release month)",
+      "explanation": "The mix is 80% organic in both months, so standardization changes nothing. Organic fell from 50% to 40% and paid from 20% to 15%: a decline inside both channels. Timing points at the 2.4 release, but only a controlled test or staged rollback can show that 2.4 caused it.",
+      "inputs": {
+        "baseline": {
+          "cohort": "2026-03",
+          "segments": [
+            {
+              "channel": "organic",
+              "users": 800,
+              "returned": 400
+            },
+            {
+              "channel": "paid",
+              "users": 200,
+              "returned": 40
+            }
+          ]
+        },
+        "comparison": {
+          "cohort": "2026-04",
+          "segments": [
+            {
+              "channel": "organic",
+              "users": 800,
+              "returned": 320
+            },
+            {
+              "channel": "paid",
+              "users": 200,
+              "returned": 30
+            }
+          ],
+          "mature": true,
+          "membership_final": true
+        }
+      },
+      "expected": {
+        "status": "available",
+        "reason": null,
+        "baseline_users": 1000,
+        "comparison_users": 1000,
+        "baseline_mix": {
+          "organic": 0.8,
+          "paid": 0.2
+        },
+        "comparison_mix": {
+          "organic": 0.8,
+          "paid": 0.2
+        },
+        "baseline_rate": 0.44,
+        "comparison_rate": 0.35,
+        "standardized_rate": 0.35,
+        "standardized_ci95": [
+          0.321094683992,
+          0.378905316008
+        ],
+        "absolute_change": -0.09,
+        "absolute_change_ci95": [
+          -0.132666934916,
+          -0.047333065084
+        ],
+        "mix_effect": 0.0,
+        "rate_effect": -0.09,
+        "rate_effect_ci95": [
+          -0.132214366594,
+          -0.047785633406
+        ],
+        "mix_share": 0.0,
+        "segments": [
+          {
+            "cohort": "baseline",
+            "channel": "organic",
+            "users": 800,
+            "returned": 400,
+            "rate": 0.5,
+            "ci95": [
+              0.465435291822,
+              0.534564708178
+            ],
+            "small_segment": false
+          },
+          {
+            "cohort": "baseline",
+            "channel": "paid",
+            "users": 200,
+            "returned": 40,
+            "rate": 0.2,
+            "ci95": [
+              0.150452009261,
+              0.260855186565
+            ],
+            "small_segment": false
+          },
+          {
+            "cohort": "comparison",
+            "channel": "organic",
+            "users": 800,
+            "returned": 320,
+            "rate": 0.4,
+            "ci95": [
+              0.366608156799,
+              0.434347618442
+            ],
+            "small_segment": false
+          },
+          {
+            "cohort": "comparison",
+            "channel": "paid",
+            "users": 200,
+            "returned": 30,
+            "rate": 0.15,
+            "ci95": [
+              0.107135935622,
+              0.206055792842
+            ],
+            "small_segment": false
+          }
+        ]
+      },
+      "small_segments": [
+        {
+          "cohort_month": "2026-04",
+          "channel": "organic",
+          "app_version": "2.3",
+          "users": 24,
+          "returned": 11,
+          "return_rate": 0.458333333333,
+          "ci95": [
+            0.278913337312,
+            0.649251346411
+          ],
+          "small_segment": true
+        },
+        {
+          "cohort_month": "2026-04",
+          "channel": "organic",
+          "app_version": "2.4",
+          "users": 776,
+          "returned": 309,
+          "return_rate": 0.398195876289,
+          "ci95": [
+            0.364336251168,
+            0.433058465139
+          ],
+          "small_segment": false
+        },
+        {
+          "cohort_month": "2026-04",
+          "channel": "paid",
+          "app_version": "2.3",
+          "users": 6,
+          "returned": 1,
+          "return_rate": 0.166666666667,
+          "ci95": [
+            0.030053369748,
+            0.563502822186
+          ],
+          "small_segment": true
+        },
+        {
+          "cohort_month": "2026-04",
+          "channel": "paid",
+          "app_version": "2.4",
+          "users": 194,
+          "returned": 29,
+          "return_rate": 0.149484536082,
+          "ci95": [
+            0.106141086034,
+            0.20643980166
+          ],
+          "small_segment": false
+        }
+      ]
+    },
+    {
+      "id": "immature_data",
+      "title": "Immature data",
+      "question": "The dashboard shows June return at 14%. Has retention collapsed?",
+      "baseline_label": "April 2026 signups (mature)",
+      "comparison_label": "June 2026 signups to date (immature)",
+      "explanation": "June users have not had 35 days since their first action, and some June signups still have time to activate. Their return rate is unavailable, not low. The 59 returns so far are a count, not a rate to compare.",
+      "inputs": {
+        "baseline": {
+          "cohort": "2026-04",
+          "segments": [
+            {
+              "channel": "organic",
+              "users": 800,
+              "returned": 320
+            },
+            {
+              "channel": "paid",
+              "users": 200,
+              "returned": 30
+            }
+          ]
+        },
+        "comparison": {
+          "cohort": "2026-06",
+          "segments": [
+            {
+              "channel": "organic",
+              "users": 343,
+              "returned": null
+            },
+            {
+              "channel": "paid",
+              "users": 93,
+              "returned": null
+            }
+          ],
+          "mature": false,
+          "membership_final": false,
+          "returned_so_far": [
+            {
+              "channel": "organic",
+              "returned_so_far": 52
+            },
+            {
+              "channel": "paid",
+              "returned_so_far": 7
+            }
+          ]
+        }
+      },
+      "expected": {
+        "status": "unavailable",
+        "reason": "comparison cohort is immature",
+        "baseline_users": 1000,
+        "comparison_users": 436,
+        "baseline_mix": {
+          "organic": 0.8,
+          "paid": 0.2
+        },
+        "comparison_mix": {
+          "organic": 0.786697247706,
+          "paid": 0.213302752294
+        },
+        "baseline_rate": 0.35,
+        "comparison_rate": null,
+        "standardized_rate": null,
+        "standardized_ci95": null,
+        "absolute_change": null,
+        "absolute_change_ci95": null,
+        "mix_effect": null,
+        "rate_effect": null,
+        "rate_effect_ci95": null,
+        "mix_share": null,
+        "segments": [
+          {
+            "cohort": "baseline",
+            "channel": "organic",
+            "users": 800,
+            "returned": 320,
+            "rate": 0.4,
+            "ci95": [
+              0.366608156799,
+              0.434347618442
+            ],
+            "small_segment": false
+          },
+          {
+            "cohort": "baseline",
+            "channel": "paid",
+            "users": 200,
+            "returned": 30,
+            "rate": 0.15,
+            "ci95": [
+              0.107135935622,
+              0.206055792842
+            ],
+            "small_segment": false
+          },
+          {
+            "cohort": "comparison",
+            "channel": "organic",
+            "users": 343,
+            "returned": null,
+            "rate": null,
+            "ci95": null,
+            "small_segment": false
+          },
+          {
+            "cohort": "comparison",
+            "channel": "paid",
+            "users": 93,
+            "returned": null,
+            "rate": null,
+            "ci95": null,
+            "small_segment": false
+          }
+        ]
+      }
+    }
+  ],
+  "heatmap": [
+    {
+      "cohort": "2026-01",
+      "return_week": 1,
+      "users": 1000,
+      "available": true,
+      "active_users": 347,
+      "active_rate": 0.347
+    },
+    {
+      "cohort": "2026-01",
+      "return_week": 2,
+      "users": 1000,
+      "available": true,
+      "active_users": 235,
+      "active_rate": 0.235
+    },
+    {
+      "cohort": "2026-01",
+      "return_week": 3,
+      "users": 1000,
+      "available": true,
+      "active_users": 189,
+      "active_rate": 0.189
+    },
+    {
+      "cohort": "2026-01",
+      "return_week": 4,
+      "users": 1000,
+      "available": true,
+      "active_users": 160,
+      "active_rate": 0.16
+    },
+    {
+      "cohort": "2026-02",
+      "return_week": 1,
+      "users": 1000,
+      "available": true,
+      "active_users": 186,
+      "active_rate": 0.186
+    },
+    {
+      "cohort": "2026-02",
+      "return_week": 2,
+      "users": 1000,
+      "available": true,
+      "active_users": 144,
+      "active_rate": 0.144
+    },
+    {
+      "cohort": "2026-02",
+      "return_week": 3,
+      "users": 1000,
+      "available": true,
+      "active_users": 109,
+      "active_rate": 0.109
+    },
+    {
+      "cohort": "2026-02",
+      "return_week": 4,
+      "users": 1000,
+      "available": true,
+      "active_users": 116,
+      "active_rate": 0.116
+    },
+    {
+      "cohort": "2026-03",
+      "return_week": 1,
+      "users": 1000,
+      "available": true,
+      "active_users": 348,
+      "active_rate": 0.348
+    },
+    {
+      "cohort": "2026-03",
+      "return_week": 2,
+      "users": 1000,
+      "available": true,
+      "active_users": 235,
+      "active_rate": 0.235
+    },
+    {
+      "cohort": "2026-03",
+      "return_week": 3,
+      "users": 1000,
+      "available": true,
+      "active_users": 204,
+      "active_rate": 0.204
+    },
+    {
+      "cohort": "2026-03",
+      "return_week": 4,
+      "users": 1000,
+      "available": true,
+      "active_users": 189,
+      "active_rate": 0.189
+    },
+    {
+      "cohort": "2026-04",
+      "return_week": 1,
+      "users": 1000,
+      "available": true,
+      "active_users": 260,
+      "active_rate": 0.26
+    },
+    {
+      "cohort": "2026-04",
+      "return_week": 2,
+      "users": 1000,
+      "available": true,
+      "active_users": 205,
+      "active_rate": 0.205
+    },
+    {
+      "cohort": "2026-04",
+      "return_week": 3,
+      "users": 1000,
+      "available": true,
+      "active_users": 169,
+      "active_rate": 0.169
+    },
+    {
+      "cohort": "2026-04",
+      "return_week": 4,
+      "users": 1000,
+      "available": true,
+      "active_users": 168,
+      "active_rate": 0.168
+    },
+    {
+      "cohort": "2026-05",
+      "return_week": 1,
+      "users": 1000,
+      "available": true,
+      "active_users": 265,
+      "active_rate": 0.265
+    },
+    {
+      "cohort": "2026-05",
+      "return_week": 2,
+      "users": 1000,
+      "available": false,
+      "active_users": null,
+      "active_rate": null
+    },
+    {
+      "cohort": "2026-05",
+      "return_week": 3,
+      "users": 1000,
+      "available": false,
+      "active_users": null,
+      "active_rate": null
+    },
+    {
+      "cohort": "2026-05",
+      "return_week": 4,
+      "users": 1000,
+      "available": false,
+      "active_users": null,
+      "active_rate": null
+    },
+    {
+      "cohort": "2026-06",
+      "return_week": 1,
+      "users": 436,
+      "available": false,
+      "active_users": null,
+      "active_rate": null
+    },
+    {
+      "cohort": "2026-06",
+      "return_week": 2,
+      "users": 436,
+      "available": false,
+      "active_users": null,
+      "active_rate": null
+    },
+    {
+      "cohort": "2026-06",
+      "return_week": 3,
+      "users": 436,
+      "available": false,
+      "active_users": null,
+      "active_rate": null
+    },
+    {
+      "cohort": "2026-06",
+      "return_week": 4,
+      "users": 436,
+      "available": false,
+      "active_users": null,
+      "active_rate": null
+    }
+  ],
+  "parity_cases": [
+    {
+      "inputs": {
+        "total_users": 1000,
+        "paid_share_pct": 80,
+        "organic_rate_pct": 50,
+        "paid_rate_pct": 20
+      },
+      "comparison_counts": {
+        "organic": {
+          "users": 200,
+          "returned": 100
+        },
+        "paid": {
+          "users": 800,
+          "returned": 160
+        }
+      },
+      "expected": {
+        "status": "available",
+        "comparison_rate": 0.26,
+        "standardized_rate": 0.44,
+        "standardized_ci95": [
+          0.38428735577,
+          0.49571264423
+        ],
+        "absolute_change": -0.18,
+        "mix_effect": -0.18,
+        "rate_effect": 0.0,
+        "rate_effect_ci95": [
+          -0.06364302146,
+          0.06364302146
+        ],
+        "mix_share": 1.0
+      }
+    },
+    {
+      "inputs": {
+        "total_users": 1000,
+        "paid_share_pct": 20,
+        "organic_rate_pct": 50,
+        "paid_rate_pct": 20
+      },
+      "comparison_counts": {
+        "organic": {
+          "users": 800,
+          "returned": 400
+        },
+        "paid": {
+          "users": 200,
+          "returned": 40
+        }
+      },
+      "expected": {
+        "status": "available",
+        "comparison_rate": 0.44,
+        "standardized_rate": 0.44,
+        "standardized_ci95": [
+          0.410146717996,
+          0.469853282004
+        ],
+        "absolute_change": 0.0,
+        "mix_effect": 0.0,
+        "rate_effect": 0.0,
+        "rate_effect_ci95": [
+          -0.042869031944,
+          0.042869031944
+        ],
+        "mix_share": null
+      }
+    },
+    {
+      "inputs": {
+        "total_users": 1000,
+        "paid_share_pct": 20,
+        "organic_rate_pct": 40,
+        "paid_rate_pct": 15
+      },
+      "comparison_counts": {
+        "organic": {
+          "users": 800,
+          "returned": 320
+        },
+        "paid": {
+          "users": 200,
+          "returned": 30
+        }
+      },
+      "expected": {
+        "status": "available",
+        "comparison_rate": 0.35,
+        "standardized_rate": 0.35,
+        "standardized_ci95": [
+          0.321094683992,
+          0.378905316008
+        ],
+        "absolute_change": -0.09,
+        "mix_effect": 0.0,
+        "rate_effect": -0.09,
+        "rate_effect_ci95": [
+          -0.132214366594,
+          -0.047785633406
+        ],
+        "mix_share": 0.0
+      }
+    },
+    {
+      "inputs": {
+        "total_users": 1000,
+        "paid_share_pct": 50,
+        "organic_rate_pct": 50,
+        "paid_rate_pct": 20
+      },
+      "comparison_counts": {
+        "organic": {
+          "users": 500,
+          "returned": 250
+        },
+        "paid": {
+          "users": 500,
+          "returned": 100
+        }
+      },
+      "expected": {
+        "status": "available",
+        "comparison_rate": 0.35,
+        "standardized_rate": 0.44,
+        "standardized_ci95": [
+          0.404244755692,
+          0.475755244308
+        ],
+        "absolute_change": -0.09,
+        "mix_effect": -0.09,
+        "rate_effect": 0.0,
+        "rate_effect_ci95": [
+          -0.047169618919,
+          0.047169618919
+        ],
+        "mix_share": 1.0
+      }
+    },
+    {
+      "inputs": {
+        "total_users": 1000,
+        "paid_share_pct": 35,
+        "organic_rate_pct": 45,
+        "paid_rate_pct": 18
+      },
+      "comparison_counts": {
+        "organic": {
+          "users": 650,
+          "returned": 293
+        },
+        "paid": {
+          "users": 350,
+          "returned": 63
+        }
+      },
+      "expected": {
+        "status": "available",
+        "comparison_rate": 0.356,
+        "standardized_rate": 0.396615384615,
+        "standardized_ci95": [
+          0.364973282914,
+          0.428257486317
+        ],
+        "absolute_change": -0.084,
+        "mix_effect": -0.040615384615,
+        "rate_effect": -0.043384615385,
+        "rate_effect_ci95": [
+          -0.08751802737,
+          0.000748796601
+        ],
+        "mix_share": 0.483516483516
+      }
+    },
+    {
+      "inputs": {
+        "total_users": 1000,
+        "paid_share_pct": 0,
+        "organic_rate_pct": 50,
+        "paid_rate_pct": 20
+      },
+      "comparison_counts": {
+        "organic": {
+          "users": 1000,
+          "returned": 500
+        },
+        "paid": {
+          "users": 0,
+          "returned": 0
+        }
+      },
+      "expected": {
+        "status": "partial",
+        "comparison_rate": 0.5,
+        "standardized_rate": null,
+        "standardized_ci95": null,
+        "absolute_change": 0.06,
+        "mix_effect": null,
+        "rate_effect": null,
+        "rate_effect_ci95": null,
+        "mix_share": null
+      }
+    },
+    {
+      "inputs": {
+        "total_users": 1000,
+        "paid_share_pct": 100,
+        "organic_rate_pct": 50,
+        "paid_rate_pct": 20
+      },
+      "comparison_counts": {
+        "organic": {
+          "users": 0,
+          "returned": 0
+        },
+        "paid": {
+          "users": 1000,
+          "returned": 200
+        }
+      },
+      "expected": {
+        "status": "partial",
+        "comparison_rate": 0.2,
+        "standardized_rate": null,
+        "standardized_ci95": null,
+        "absolute_change": -0.24,
+        "mix_effect": null,
+        "rate_effect": null,
+        "rate_effect_ci95": null,
+        "mix_share": null
+      }
+    },
+    {
+      "inputs": {
+        "total_users": 1000,
+        "paid_share_pct": 60,
+        "organic_rate_pct": 30,
+        "paid_rate_pct": 10
+      },
+      "comparison_counts": {
+        "organic": {
+          "users": 400,
+          "returned": 120
+        },
+        "paid": {
+          "users": 600,
+          "returned": 60
+        }
+      },
+      "expected": {
+        "status": "available",
+        "comparison_rate": 0.18,
+        "standardized_rate": 0.26,
+        "standardized_ci95": [
+          0.223753911705,
+          0.296246088295
+        ],
+        "absolute_change": -0.26,
+        "mix_effect": -0.08,
+        "rate_effect": -0.18,
+        "rate_effect_ci95": [
+          -0.227542763593,
+          -0.132457236407
+        ],
+        "mix_share": 0.307692307692
+      }
+    },
+    {
+      "inputs": {
+        "total_users": 1000,
+        "paid_share_pct": 33,
+        "organic_rate_pct": 47,
+        "paid_rate_pct": 13
+      },
+      "comparison_counts": {
+        "organic": {
+          "users": 670,
+          "returned": 315
+        },
+        "paid": {
+          "users": 330,
+          "returned": 43
+        }
+      },
+      "expected": {
+        "status": "available",
+        "comparison_rate": 0.358,
+        "standardized_rate": 0.402180009046,
+        "standardized_ci95": [
+          0.371085622875,
+          0.433274395217
+        ],
+        "absolute_change": -0.082,
+        "mix_effect": -0.044180009046,
+        "rate_effect": -0.037819990954,
+        "rate_effect_ci95": [
+          -0.081562376632,
+          0.005922394723
+        ],
+        "mix_share": 0.538780598118
+      }
+    }
+  ]
+}
