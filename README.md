@@ -5,6 +5,8 @@ answers that with event-level SQL. It separates a change in acquisition mix from
 within-channel retention, keeps immature cohorts out of the comparison, and checks every number
 against known answers. All data is synthetic and comes from a deterministic generator.
 
+**Try it in your browser:** [move the channel mix and retention sliders](https://hafizzain502.github.io/analytics-playground/retention/) (synthetic data, no install).
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/mix-vs-retention-dark.svg">
   <img alt="Bar chart. January cohort observed return 44.0% (440 of 1,000). February cohort observed 26.0% (260 of 1,000). February reweighted to January's channel mix 44.0%. Channel rates are organic 50% and paid 20% in both months." src="assets/mix-vs-retention-light.svg" width="720">
@@ -177,8 +179,8 @@ at 59.3% (593 of 1,000) instead of 44.0%.
 [data/playground/retention.json](data/playground/retention.json) holds the exact inputs and expected
 outputs for the three cases. It also holds parity cases for the slider model in
 [docs/rules.md](docs/rules.md#5-slider-model-playground-controls), where paid share and each channel's
-rate move independently. The browser companion (the separate `analytics-playground` project) will read
-this file. It is not deployed yet, so no link is given here.
+rate move independently. The [browser companion](https://hafizzain502.github.io/analytics-playground/retention/) ([source](https://github.com/HafizZain502/analytics-playground)) reads
+this file and its parity tests check every case.
 
 ## What I would check before using this at work
 
